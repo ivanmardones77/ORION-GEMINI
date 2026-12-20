@@ -1730,6 +1730,18 @@ if(TEST)setTimeout(()=>Object.assign(window.CosmicTest,{
  settings:patch=>{Object.assign(v71Settings(),patch||{});v71ApplySettings();return {...v71Settings()};},
  briefing:i=>{v71ShowBriefing(i);return mode;},briefingDone:()=>{v71BriefingDone();return mode;}
 }),0);
+/* V178 datos movidos antes de v71Init(): v71RenderHangar los lee al arrancar (antes: «Cannot access V178_CUSTOM before initialization» y el juego se quedaba en INICIALIZANDO VUELO) */
+/* ===== V178: Boss Rush, Daily Challenge, Mission Map, Customizer, Combo/Graze, Wingman, Hitstop ===== */
+const V178_CUSTOM={
+ hull:{orion:{name:'Orion',body:'#e8ecf7',accent:'#c93b32',tint:null},valkyrie:{name:'Valkiria',body:'#d9f4ff',accent:'#0e8ec9',tint:'rgba(56,204,255,.22)'},crimson:{name:'Carmesí',body:'#ffd4ce',accent:'#c92838',tint:'rgba(255,64,72,.22)'},solar:{name:'Oro Solar',body:'#fff0c4',accent:'#d98c1c',tint:'rgba(255,204,72,.24)'},shadow:{name:'Sombra',body:'#7f93b8',accent:'#293857',tint:'rgba(24,38,70,.38)'}},
+ trail:{cyan:{name:'Cian',outer:'#2547a2',mid:'#25c8f4',core:'#fff9e6',rgb:'38,134,255'},amber:{name:'Ámbar',outer:'#a24814',mid:'#ffad42',core:'#fff9e6',rgb:'255,172,66'},emerald:{name:'Esmeralda',outer:'#0e6b4f',mid:'#49f2a8',core:'#ecfff7',rgb:'73,242,168'},violet:{name:'Violeta',outer:'#4a1e8f',mid:'#c47dff',core:'#f7ebff',rgb:'196,125,255'},flare:{name:'Fuego',outer:'#8f1d28',mid:'#ff5e4d',core:'#fff3c4',rgb:'255,94,77'}},
+ emblem:{star:{name:'Estrella',glyph:'★',col:'#ffd76a'},bolt:{name:'Rayo',glyph:'⚡',col:'#6ce8ff'},wing:{name:'Águila',glyph:'▲',col:'#8dffb0'},orion:{name:'Orion',glyph:'◈',col:'#ff9d57'},none:{name:'Cero',glyph:'',col:'transparent'}}};
+const V178_DAILY_MODS=[
+ {id:'overcharge',name:'SOBRECARGA x1.5',desc:'Cañón y puntuación x1.5, enemigos más rápidos.',scoreMult:1.5,dmgMult:1.4,enemyRate:.82},
+ {id:'swarm',name:'LLUVIA DE MINAS',desc:'Oleadas densas de drones y minas. +SALVAGE.',scoreMult:1.35,dmgMult:1.1,enemyRate:.72,mines:true},
+ {id:'frenzy',name:'FRENESÍ RÁPIDO',desc:'Recarga de misiles y escudo acelerada.',scoreMult:1.25,dmgMult:1.2,enemyRate:.78,fastShield:true},
+ {id:'combo',name:'DOBLE COMBO',desc:'El multiplicador de combo sube al doble de velocidad.',scoreMult:1.4,dmgMult:1,enemyRate:.86,doubleCombo:true},
+ {id:'empstorm',name:'TORMENTA EMP',desc:'EMP recarga 2× más rápido. Lucha contra escuadras élite.',scoreMult:1.45,dmgMult:1.15,enemyRate:.8,fastEmp:true}];
 v71Init();
 
 
@@ -1755,17 +1767,6 @@ function v72MergeSave(parsed){const base=v71DefaultSave();if(!parsed||typeof par
  const bossRushBest=parsed.bossRushBest&&typeof parsed.bossRushBest==='object'?{...base.bossRushBest,...parsed.bossRushBest}:{...base.bossRushBest};
  const daily=parsed.daily&&typeof parsed.daily==='object'?{...base.daily,...parsed.daily}:{...base.daily};
  return{...base,...parsed,upgrades:{...base.upgrades,...(parsed.upgrades||{})},evolutions:evos,custom,chapterRecords,bossRushBest,daily,settings:{...V71_DEFAULT_SETTINGS,...(parsed.settings||{})},best:{...base.best,...(parsed.best||{})},campaign:{...base.campaign,...(parsed.campaign||{})},skins:Array.isArray(parsed.skins)&&parsed.skins.length?parsed.skins.slice():base.skins,achievements:Array.isArray(parsed.achievements)?parsed.achievements.slice():[]};}
-/* ===== V178: Boss Rush, Daily Challenge, Mission Map, Customizer, Combo/Graze, Wingman, Hitstop ===== */
-const V178_CUSTOM={
- hull:{orion:{name:'Orion',body:'#e8ecf7',accent:'#c93b32',tint:null},valkyrie:{name:'Valkiria',body:'#d9f4ff',accent:'#0e8ec9',tint:'rgba(56,204,255,.22)'},crimson:{name:'Carmesí',body:'#ffd4ce',accent:'#c92838',tint:'rgba(255,64,72,.22)'},solar:{name:'Oro Solar',body:'#fff0c4',accent:'#d98c1c',tint:'rgba(255,204,72,.24)'},shadow:{name:'Sombra',body:'#7f93b8',accent:'#293857',tint:'rgba(24,38,70,.38)'}},
- trail:{cyan:{name:'Cian',outer:'#2547a2',mid:'#25c8f4',core:'#fff9e6',rgb:'38,134,255'},amber:{name:'Ámbar',outer:'#a24814',mid:'#ffad42',core:'#fff9e6',rgb:'255,172,66'},emerald:{name:'Esmeralda',outer:'#0e6b4f',mid:'#49f2a8',core:'#ecfff7',rgb:'73,242,168'},violet:{name:'Violeta',outer:'#4a1e8f',mid:'#c47dff',core:'#f7ebff',rgb:'196,125,255'},flare:{name:'Fuego',outer:'#8f1d28',mid:'#ff5e4d',core:'#fff3c4',rgb:'255,94,77'}},
- emblem:{star:{name:'Estrella',glyph:'★',col:'#ffd76a'},bolt:{name:'Rayo',glyph:'⚡',col:'#6ce8ff'},wing:{name:'Águila',glyph:'▲',col:'#8dffb0'},orion:{name:'Orion',glyph:'◈',col:'#ff9d57'},none:{name:'Cero',glyph:'',col:'transparent'}}};
-const V178_DAILY_MODS=[
- {id:'overcharge',name:'SOBRECARGA x1.5',desc:'Cañón y puntuación x1.5, enemigos más rápidos.',scoreMult:1.5,dmgMult:1.4,enemyRate:.82},
- {id:'swarm',name:'LLUVIA DE MINAS',desc:'Oleadas densas de drones y minas. +SALVAGE.',scoreMult:1.35,dmgMult:1.1,enemyRate:.72,mines:true},
- {id:'frenzy',name:'FRENESÍ RÁPIDO',desc:'Recarga de misiles y escudo acelerada.',scoreMult:1.25,dmgMult:1.2,enemyRate:.78,fastShield:true},
- {id:'combo',name:'DOBLE COMBO',desc:'El multiplicador de combo sube al doble de velocidad.',scoreMult:1.4,dmgMult:1,enemyRate:.86,doubleCombo:true},
- {id:'empstorm',name:'TORMENTA EMP',desc:'EMP recarga 2× más rápido. Lucha contra escuadras élite.',scoreMult:1.45,dmgMult:1.15,enemyRate:.8,fastEmp:true}];
 function v178DateKey(){const d=new Date();return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');}
 function v178DailyInfo(){const key=v178DateKey();let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;return{key,...V178_DAILY_MODS[h%V178_DAILY_MODS.length]};}
 function v178HullPalette(){const k=v71Save?.custom?.hull;return V178_CUSTOM.hull[k]||V178_CUSTOM.hull.orion;}
