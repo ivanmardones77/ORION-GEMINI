@@ -20594,6 +20594,7 @@ v91EnsureSave=function(){const r=v119SaveBase();
  if(!r.pilot||typeof r.pilot!=='object')r.pilot={xp:0,level:1,points:0,talents:{},best:0};
  if(!r.pilot.talents)r.pilot.talents={};
  if(!r.mission07)r.mission07={completions:0,failures:0,fate:null,bestTime:null,bestDodges:0,unlocked08:false};
+ if(!r.mission08)r.mission08={completions:0,failures:0,bestScore:0,bestKills:0,bestTime:null};
  return r;};
 function v119Pilot(){return v91EnsureSave().pilot;}
 function v119Rank(k){return clamp(v119Pilot().talents[k]||0,0,3);}
@@ -20655,7 +20656,8 @@ const V119_MISSIONS=[
  {key:'mission04',n:'04',title:'La base enemiga',xp:290,done:r=>r.mission04?.unlocked05,open:r=>r.mission03?.unlocked04},
  {key:'mission05',n:'05',title:'Autopista infernal',xp:330,done:r=>r.mission05?.completions>0,open:r=>v145Open05(r)},
  {key:'mission06',n:'06',title:'Flota traicionada',xp:370,done:r=>r.mission06?.completions>0,open:r=>r.mission05?.unlocked06},
- {key:'mission07',n:'07',title:'Duelo de ace',xp:460,done:r=>r.mission07?.completions>0,open:r=>r.mission06?.unlocked07}];
+ {key:'mission07',n:'07',title:'Duelo de ace',xp:460,done:r=>r.mission07?.completions>0,open:r=>r.mission06?.unlocked07},
+ {key:'mission08',n:'08',title:'Tres luces',xp:620,done:r=>r.mission08?.completions>0,open:r=>window.ORION_M08_ENABLED!==false&&!!r.mission07?.unlocked08}];
 function v119Counts(){const r=v91EnsureSave(),o={};for(const m of V119_MISSIONS){const q=r[m.key]||{};o[m.key]=[q.completions||0,q.failures||0];}return o;}
 function v119Track(fn,args,label){
  if(V119_TEST||V119.tracking)return fn(...args);
@@ -21065,7 +21067,7 @@ function v119dEnd(success,reason,ctx){
    v91Log(f?'Perdonaste a Kael. Entregó la lista de pagos de la Mesa Negra.':'Kael cayó. Recuperaste su caja negra.');v91Save();
    v91StartDialogue(f?[{who:'kael',text:'Helena Bruma. Busca ese nombre en los pagos. Y Orion… la próxima vez volamos en la misma dirección.'},{who:'helena',text:'Qué decepción, Kael. En fin. Preparad mi nave.'}]
     :[{who:'mara',text:'Señal de Kael perdida. La flota ya puede descansar. Tú también deberías.'},{who:'sora',text:'Su caja negra habla por él: todos los pagos llevan la firma de Helena Bruma.'},{who:'helena',text:'Un piloto menos a quien pagar. Preparad mi nave.'}],
-    [{id:'ok',label:'Continuará',sub:'Misión 08 · La Mesa Negra'}],()=>{v91CloseDialogue();if(!V119_TEST)v126Victory();});});
+    [{id:'ok',label:window.ORION_M08_ENABLED!==false?'Preparar Misión 08':'Continuará',sub:window.ORION_M08_ENABLED!==false?'Misión 08 · Tres luces':'Misión 08 · La Mesa Negra'}],()=>{v91CloseDialogue();if(window.ORION_M08_ENABLED!==false){v91OpenHub('bridge');}else if(!V119_TEST)v126Victory();});});
  return true;}
 function v119dFinish(ok,reason){if(!V119D.active)return false;
  return v119Track(v119dEnd,[ok,reason],()=>{const q=V119D.run;return{title:'Duelo de ace',rows:[['Tiempo',Math.round(q.time)+' s'],['Esquivas justas',q.dodges],['Impactos recibidos',q.hits]]};});}
@@ -21096,6 +21098,7 @@ window.__orionPauseAll=function(){
  try{if(window.V151&&window.V151.pause)window.V151.pause();}catch(e){}
  try{if(window.V157&&window.V157.pause)window.V157.pause();}catch(e){}
  try{if(window.V158&&window.V158.pause)window.V158.pause();}catch(e){}
+ try{if(window.ORION_M08&&window.ORION_M08.pause)window.ORION_M08.pause();}catch(e){}
  try{if(window.V162&&window.V162.pause)window.V162.pause();}catch(e){}
  try{if(V145.active&&V145.frame&&V145.frame.contentWindow&&V145.frame.contentWindow.NTR)V145.frame.contentWindow.NTR.pause();}catch(e){}};
 window.__V154T={unit:()=>({W,H,dpr:devicePixelRatio,cvw:cv.width,cvcss:cv.clientWidth,K:window.__orionK,mode})};
@@ -21105,11 +21108,13 @@ const v119Rooms=v91RoomActions;
 v91RoomActions=function(){let o=v119Rooms();const r=v91EnsureSave();
  if(r.room==='bridge'){o=o.replace(/<button[^>]*data-v91="locked-mission07"[^>]*>[\s\S]*?<\/button>/,'');
   if(r.mission06?.unlocked07)o+=v91Btn('mission07','▶ Misión 07 · Duelo de ace',r.mission07.completions?'Completada · repetir (recompensa reducida)':'Kael Voss te reta · uno contra uno','primary');
-  if(r.mission07.unlocked08)o+=v91Btn('locked-mission08','Misión 08 · La Mesa Negra','En preparación');}
+  if(r.mission07.unlocked08){
+   if(window.ORION_M08_ENABLED!==false)o+=v91Btn('mission08','▶ Misión 08 · Tres luces',r.mission08?.completions?'Completada · repetir final (récord '+(r.mission08.bestScore||0)+')':'Flota de Helena Bruma · final extendido','primary');
+   else o+=v91Btn('locked-mission08','Misión 08 · La Mesa Negra','En preparación');}}
  if(r.room==='hangar'){const p=r.pilot;o=v91Btn('v119-pilot','Ficha de piloto · Nivel '+p.level,p.points?p.points+(p.points===1?' punto':' puntos')+' de talento por asignar':'Talentos y vínculos',p.points?'primary':'')+o;}
  return o;};
 const v119Act=v91Action;
-v91Action=function(a){if(a==='mission07')return v119dBriefing();if(a==='v119-pilot'){v119OpenPilot();return true;}
+v91Action=function(a){if(a==='mission07')return v119dBriefing();if(a==='mission08')return window.v180M08Briefing?window.v180M08Briefing():false;if(a==='v119-pilot'){v119OpenPilot();return true;}
  if(a==='locked-mission08'){v91Message='La Misión 08 llegará en una próxima versión.';v91Render();return false;}return v119Act(a);};
 if(typeof v83Context==='function'){const b=v83Context;v83Context=function(){return V119D.active?'boss':b();};}
 if(typeof v83Intensity==='function'){const b=v83Intensity;v83Intensity=function(){return V119D.active&&V119D.run?1+V119D.run.phase:b();};}
@@ -22735,22 +22740,23 @@ const V119_SEL=[
  {m:3,img:()=>V102_ASSETS['bg-muelle'],go:[['Practicar',()=>window.__v162Launch(true)],['04B Conducto','v106Direct-duct'],['04B Hangar','v106Direct-hangar'],['04C Fuga Neo Tokio',()=>v145Launch(true)]]},
  {m:4,img:()=>V107_ART.highway,go:[['Escoltar','v107Direct-escort'],['Interceptar','v107Direct-intercept'],['Avenida en tanque',()=>v121Launch()]]},
  {m:5,img:()=>V73_ASSETS['cine-leviathan'],go:[['Nave médica','v114Direct-medical'],['Nave de mando','v114Direct-command'],['06B Más allá del cielo',()=>window.__v157Launch('mission06b',true)]]},
- {m:6,img:()=>V71_ASSETS['ace-portrait'],top:1,go:[['Practicar',()=>v119dLaunch(true)]]}];
+ {m:6,img:()=>V71_ASSETS['ace-portrait'],top:1,go:[['Practicar',()=>v119dLaunch(true)]]},
+ {m:7,img:()=>V91_ASSETS.helena,top:1,go:[['Historia completa',()=>window.v180M08Launch&&window.v180M08Launch(false,true)],['Asalto directo',()=>window.v180M08Launch&&window.v180M08Launch(true,true)]]}];
 function v119CloseMenus(){for(const id of ['v119Pilot','v119Result']){const e=document.getElementById(id);if(e)e.hidden=true;}}
 function v119Next(){const r=v91EnsureSave();return V119_MISSIONS.find(m=>m.open(r)&&!m.done(r));}
 let v119Page='home';
 function v119RenderMenu(){const host=document.getElementById('v119Menu');if(!host)return;
- const r=v91EnsureSave(),p=r.pilot,n=v119Next(),done=V119_MISSIONS.filter(m=>m.done(r)).length;
+ const r=v91EnsureSave(),p=r.pilot,n=v119Next(),vis=V119_MISSIONS.filter(m=>m.key!=='mission08'||window.ORION_M08_ENABLED!==false),done=vis.filter(m=>m.done(r)).length,tot=vis.length;
  const back='<button type="button" class="back" data-p="home">← Volver</button>';
  let body='';
  if(v119Page==='home')body='<div class="v119Logo"><span>Cosmic Saga</span><h1>ORION</h1></div>'
-  +'<nav><button type="button" class="go" data-a="story"><strong>'+(done||r.mission.choice?'Continuar historia':'Empezar historia')+'</strong><small>'+(n?'Misión '+n.n+' · '+n.title:'Las siete misiones completadas')+'</small></button>'
-  +'<button type="button" data-p="sel"><strong>Misiones</strong><small>'+done+' de 7 completadas · práctica libre</small></button>'
+  +'<nav><button type="button" class="go" data-a="story"><strong>'+(done||r.mission.choice?'Continuar historia':'Empezar historia')+'</strong><small>'+(n?'Misión '+n.n+' · '+n.title:'Las '+tot+' misiones completadas')+'</small></button>'
+  +'<button type="button" data-p="sel"><strong>Misiones</strong><small>'+done+' de '+tot+' completadas · práctica libre</small></button>'
   +'<button type="button" data-p="arc"><strong>Arcade</strong><small>Campaña clásica, supervivencia y retos</small></button>'
   +'<button type="button" data-a="pilot"'+(p.points?' class="note"':'')+'><strong>Piloto · Nivel '+p.level+'</strong><small>'+(p.points?p.points+(p.points===1?' punto':' puntos')+' de talento por asignar':'Talentos y vínculos')+'</small></button></nav>'
   +'<footer><button type="button" data-o="v71OpenHangar">Hangar</button><button type="button" data-o="v71OpenSettings">Ajustes</button><button type="button" data-o="v71OpenHelp">Controles</button><button type="button" data-o="v73CineGallery">Cinemáticas</button><span>'+v71Save.salvage+' salvage · V167</span></footer>';
  else if(v119Page==='sel')body=back+'<h2>Misiones</h2><p class="lead">Practica cualquiera sin mover la campaña. La historia avanza desde la base Céfiro.</p><div class="v119Grid">'
-  +V119_SEL.map(q=>{const m=V119_MISSIONS[q.m],st=m.done(r)?'Completada':m.open(r)?'Disponible':'Pendiente en la historia';
+  +V119_SEL.filter(q=>V119_MISSIONS[q.m]&&(V119_MISSIONS[q.m].key!=='mission08'||window.ORION_M08_ENABLED!==false)).map(q=>{const m=V119_MISSIONS[q.m],st=m.done(r)?'Completada':m.open(r)?'Disponible':'Pendiente en la historia';
    return'<article class="'+(m.done(r)?'done':'')+'"><i class="'+(q.top?'face':'')+'" style="background-image:url('+q.img()+')"></i><div><p><b>'+m.n+'</b> '+st+'</p><h3>'+m.title+'</h3><div>'
     +(q.hub?'<button type="button" data-a="story">Jugar desde la base</button>':q.go.map((g,i)=>'<button type="button" data-g="'+q.m+':'+i+'">'+g[0]+'</button>').join(''))+'</div></div></article>';}).join('')+'</div>';
  else body=back+'<h2>Arcade</h2><p class="lead">Partidas sueltas. Dan salvage y experiencia.</p><div class="v119Arc">'+v119Arcade().map((b,i)=>'<button type="button" data-k="'+i+'"><strong>'+b.t+'</strong><small>'+b.s+'</small></button>').join('')+'</div>';
@@ -22781,7 +22787,7 @@ Object.assign(window.CosmicTest,{v119:()=>({version:'V119',pilot:{...v119Pilot()
  duel:V119D.run?{active:V119D.active,phase:V119D.run.phase,stage:V119D.run.stage,hull:V119D.run.hull,kael:V119D.run.k.hp,od:V119D.run.od,dodges:V119D.run.dodges,bullets:V119D.run.bul.length,time:V119D.run.time,act:V119D.run.k.act?.n}:null})});
 if(window.__ORION_DEV__)Object.assign(window.CosmicTest,{v119Dev:{duel:V119D,launch:v119dLaunch,tick:v119dTick,act:v119dDo,end:v119dFinish,hitK:v119dHitK,save:()=>v91EnsureSave(),v107:V107,v114:V114,finish107:(a,b)=>v107Finish(a,b),finish114:(a,b)=>v114Finish(a,b),tick114:d=>v114Tick(d),tick107:d=>v107Tick(d),xp:v119AddXp,hub:v91OpenHub,action:a=>v91Action(a),S:()=>s}});
 /* puente: la mision pendiente va primero y las superadas no compiten con ella */
-const V119_ACT={mission:['briefing'],mission02:['next-mission','mission02'],mission03:['mission03'],mission04:['mission04b','mission04'],mission04c:['mission04c'],mission05:['mission05'],mission06:['mission06'],mission07:['mission07']};
+const V119_ACT={mission:['briefing'],mission02:['next-mission','mission02'],mission03:['mission03'],mission04:['mission04b','mission04'],mission04c:['mission04c'],mission05:['mission05'],mission06:['mission06'],mission07:['mission07'],mission08:['mission08']};
 const v145RoomBase=v91RoomActions;
 v91RoomActions=function(){let out=v145RoomBase();const r=v91EnsureSave();
  if(r.room==='bridge'&&r.mission04?.unlocked05){const q=v145S(r);
@@ -22920,6 +22926,70 @@ window.__v157Launch=v157Launch;window.__v158Prac01=v158Prac01;
 window.__V157T={go3b:()=>v157Launch('mission03b',false),go6b:()=>v157Launch('mission06b',false),prac:k=>v157Launch(k,true),prac01:()=>v158Prac01(),
  unlock:()=>{const r=v91EnsureSave();r.mission03=Object.assign({},r.mission03,{completions:Math.max(1,(r.mission03&&r.mission03.completions)||0)});r.mission06=Object.assign({},r.mission06,{completions:Math.max(1,(r.mission06&&r.mission06.completions)||0)});v91GoRoom('bridge');v91Save();},
  actions:()=>v91RoomActions()};
+/* ===== V180 · MISIÓN 08 «TRES LUCES» · enlace en el ámbito principal de campaña =====
+   Flag reversible: poner window.ORION_M08_ENABLED = false para restaurar el final anterior de la Misión 07 */
+window.ORION_M08_ENABLED = true;
+(function(){
+ function launchM08(direct,practice){
+  if(!window.ORION_M08||!window.V158||!window.V158._core){
+   const msg='No se pudo iniciar la Misión 08: recarga la página para actualizar el motor 3D.';
+   try{console.warn('[M08]',{m08:!!window.ORION_M08,v158:!!window.V158,core:!!(window.V158&&window.V158._core)});}catch(_){}
+   try{v91Message=msg;if(typeof v91Render==='function')v91Render();}catch(_){}
+   try{const b=document.createElement('div');b.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:#2a0f14;border:1px solid #ff6b6b;color:#fff;padding:10px 16px;border-radius:8px;font:700 13px sans-serif;box-shadow:0 8px 24px #000a';b.textContent=msg;document.body.appendChild(b);setTimeout(()=>b.remove(),4200);}catch(_){}
+   return false;
+  }
+  const r=v91EnsureSave(),h=typeof v131H==='function'?v131H():{};
+  const isPrac=!!(direct||practice);
+  if(!isPrac&&!r.mission07?.unlocked08)return false;
+  if(!isPrac){v91ActiveMission='mission08';v91PendingReturn=false;v91Open=false;v91Dialogue=null;const hub=document.getElementById('v91Hub');if(hub)hub.hidden=true;}
+  let sus=0;try{if(typeof audio!=='undefined'&&audio&&audio.state==='running'){sus=1;audio.suspend();}}catch(_){}
+  const rm=!!(typeof v71Settings==='function'&&v71Settings().reduceFlash);
+  return window.ORION_M08.launch({direct:!!direct,kaelFate:r.mission07?.fate||null,maraChoice:h.mara||null,reduceMotion:rm},st=>{
+   try{if(sus&&audio)audio.resume();}catch(_){}
+   if(isPrac){try{v119RenderMenu();}catch(_){}return;}
+   v91ActiveMission=null;
+   if(st.aborted){v91OpenHub('bridge');return;}
+   const q=r.mission08||(r.mission08={completions:0,failures:0,bestScore:0,bestKills:0,bestTime:null});
+   if(st.win){
+    const first=q.completions===0;q.completions++;
+    q.bestScore=Math.max(q.bestScore||0,st.score);q.bestKills=Math.max(q.bestKills||0,st.kills);
+    q.bestTime=q.bestTime?Math.min(q.bestTime,st.time):st.time;
+    const rawRew=(first?950:300)+st.kills*8+st.turrets*25;
+    const reward=Math.round(rawRew*(typeof v179PilotBonuses==='function'?v179PilotBonuses().salvageMult:1));
+    v71Save.salvage+=reward;
+    r.objective='El corredor orbital está libre. La flota de Helena Bruma ha caído.';
+    v91Log('Misión 08 · Tres luces completada ('+st.turrets+' torretas, '+st.kills+' derribos). +'+reward+' salvage.');
+    const gain=typeof v119AddXp==='function'?v119AddXp(first?620:220):0;
+    const rank=st.hits===0&&st.score>=4000?'S':st.score>=3200||st.hull>=75?'A':st.score>=1800?'B':'C';
+    const medals=typeof v179ComputeMedals==='function'?v179ComputeMedals({rank,hits:st.hits||0,kills:st.kills||0,dodges:st.dodges||0,rings:0},true):[];
+    if(medals.length&&typeof v179AwardMedals==='function')v179AwardMedals(medals);
+    v91Save();
+    v91OpenHub('bridge');
+    const rows=[['Rango',rank],['Torretas',st.turrets],['Derribos',st.kills],['Casco',st.hull+' %'],['Puntos',st.score],['Tiempo',Math.floor(st.time/60)+':'+String(st.time%60).padStart(2,'0')]];
+    if(medals.length&&typeof V179_MEDALS!=='undefined')rows.push(['Medallas',medals.map(id=>V179_MEDALS[id].icon+' '+V179_MEDALS[id].name).join(' · ')]);
+    if(typeof v119Result==='function')try{v119Result({win:true,title:'Misión 08 · Tres luces',practice:false,salvage:reward,gain,combo:0,rows});}catch(_){}
+    if(!V119_TEST&&typeof v126Victory==='function')setTimeout(()=>v126Victory(false),first?350:150);
+   }else{
+    q.failures++;v91Save();v91OpenHub('bridge');
+   }
+  });
+ }
+ window.v180M08Briefing=function(){
+  const r=v91EnsureSave(),h=typeof v131H==='function'?v131H():{};
+  if(!r.mission07?.unlocked08)return false;
+  const spare=r.mission07.fate==='spare';
+  const line1=spare?'La lista de pagos que entregó Kael Voss señala la órbita: Helena Bruma ha desplegado tres nodrizas — Referencia, Bastión y Aguja — para cerrar el corredor hacia la Tierra.':'La caja negra de Kael Voss confirmó la traición: Helena Bruma ha desplegado tres nodrizas — Referencia, Bastión y Aguja — para cerrar el corredor hacia la Tierra.';
+  const line2=h.mara==='acusar'?'Te marco la ruta desde el puente. Vuelas con Lince a tu izquierda y '+(spare?'Kael':'Vela')+' a tu derecha.':'Vuelo contigo por radio, Orion. Lince cubre tu izquierda y '+(spare?'Kael':'Vela')+' entra a tu derecha.';
+  v91StartDialogue([
+   {who:'mara',text:line1},
+   {who:'mara',text:line2},
+   {who:'helena',text:'Habéis llegado demasiado lejos. Ninguna de vuestras tres luces saldrá de mi flota.'}],
+   [{id:'go',label:'▶ Despegar · Misión 08',sub:'Tres luces · Escuadrón y órdenes (1/2/3)'},{id:'qa',label:'Asalto directo (QA)',sub:'Solo cubiertas, sin alterar campaña'},{id:'no',label:'Volver al puente'}],
+   c=>{v91CloseDialogue();if(c==='go')launchM08(false);else if(c==='qa')launchM08(true);});
+  return true;
+ };
+ window.v180M08Launch=launchM08;
+})();
 /* ===== V146 → V149: la infiltración a pie (04A + 04B Black Vault) vuelve como misión opcional. La historia sigue por la 04C tras la 03 ===== */
 const V146_SKIP04A=true;
 if(V146_SKIP04A){
@@ -23551,9 +23621,9 @@ v119Result=function(o){v126ResultBase(o);if(V119_TEST)return;const e=document.ge
 function v126Victory(classic){const r=v91EnsureSave(),p=v119Pilot(),q=r.mission07||{};
  const d=classic?(s?.v71?.ending||'').split(' Experiencia')[0]||'El Leviathan ha caído y la escuadra vuelve a casa.'
   :q.fate==='spare'?'La flota está a salvo. Kael Voss te debe la vida y ha puesto nombre al enemigo: Helena Bruma.':'La flota está a salvo. La caja negra de Kael Voss ha puesto nombre al enemigo: Helena Bruma.';
- const done=V119_MISSIONS.filter(m=>m.done(r)).length;
+ const visM=V119_MISSIONS.filter(m=>m.key!=='mission08'||window.ORION_M08_ENABLED!==false),done=visM.filter(m=>m.done(r)).length;
  const rows=classic?[['Puntos',(s?.score||0).toLocaleString('es')],['Rango',v71Rank()],['Piloto','Nivel '+p.level]]
-  :[['Misiones',done+' de 7'],['Piloto','Nivel '+p.level],['Pistas',String(r.clues.length)],['Duelo',q.bestTime?q.bestTime+' s':'Ganado']];
+  :[['Misiones',done+' de '+visM.length],['Piloto','Nivel '+p.level],['Pistas',String(r.clues.length)],['Duelo',q.bestTime?q.bestTime+' s':'Ganado']];
  const e=v126Screen('v126Win','victoria','<p class="n">'+(classic?'Campaña clásica completada':'Historia completada')+'</p><h2>Victoria</h2><p class="d">'+v91Esc(d)+'</p><dl>'+rows.map(x=>'<div><dt>'+x[0]+'</dt><dd>'+v91Esc(x[1])+'</dd></div>').join('')+'</dl><div class="bt"><button type="button" class="main" data-a="home">Volver al principio</button><button type="button" data-a="stay">'+(classic?'Ver resumen':'Seguir en la base')+'</button></div>');
  e.setAttribute('role','dialog');e.setAttribute('aria-label','Victoria');try{sound('achievement');}catch(_){}
  e.onclick=ev=>{const b=ev.target.closest&&ev.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='home')v126Home();else e.hidden=true;};return true;}
@@ -23810,7 +23880,17 @@ function v131Ending(){const r=v91EnsureSave(),f=r.mission07?.fate,m=v131H().mara
  if(f==='finish'&&m==='acusar')return{n:'Obediencia',d:'Kael ha caído y Mara ya no está. Hiciste lo que Helios esperaba de ti. La caja negra señala a Helena Bruma, la misma que firmaba tus órdenes.'};
  return f==='spare'?{n:'Rebelión',d:'Dejaste vivir a Kael contra las órdenes, pero vuelas sin Mara. Helena Bruma es la traidora, y esta vez nadie te dirá qué hacer.'}:{n:'Rebelión',d:'Kael ha caído, pero ya no vuelas para Helios: vuelas con Mara, que fue del Coro. La caja negra señala a Helena Bruma.'};}
 const v131Win=v126Victory;
-v126Victory=function(classic){v131Win(classic);if(classic)return true;const q=v131Ending(),e=document.getElementById('v126Win');if(q&&e){e.querySelector('.n').textContent='Historia completada · Final: '+q.n;e.querySelector('.d').textContent=q.d;}return true;};
+v126Victory=function(classic){v131Win(classic);if(classic)return true;const q=v131Ending(),e=document.getElementById('v126Win');
+ const r=v91EnsureSave();
+ if(q&&e){
+  if(r.mission08?.completions>0&&window.ORION_M08_ENABLED!==false){
+   e.querySelector('.n').textContent='Campaña completada · Tres luces · Final: '+q.n;
+   e.querySelector('.d').textContent=q.d+' Rompisteis el bloqueo de Referencia, Bastión y Aguja juntos: el corredor hacia la Tierra está libre.';
+  }else{
+   e.querySelector('.n').textContent='Historia completada · Final: '+q.n;
+   e.querySelector('.d').textContent=q.d;
+  }}
+ return true;};
 /* diario */
 function v131Meters(){const r=v91EnsureSave(),done=V119_MISSIONS.filter(m=>m.done(r)).length;return{done,sync:Math.min(100,20+done*11),mem:Math.max(5,100-done*10),mara:clamp(Math.round(((r.trust.mara||0)+5)/15*100),0,100)};}
 function v131Facts(){const r=v91EnsureSave(),h=v131H(),o=[];
@@ -23820,7 +23900,7 @@ function v131Facts(){const r=v91EnsureSave(),h=v131H(),o=[];
  if(r.mission07?.fate==='spare')o.push('Kael Voss te debe la vida.');if(r.mission07?.fate==='finish')o.push('Kael Voss cayó en el duelo.');
  return o.length?o:['Aquí verás lo que cambian tus decisiones.'];}
 function v131Diary(){const m=v131Meters(),q=v131Ending(),bar=(t,v,s)=>'<div class="me"><span><b>'+t+'</b> '+v+' %</span><i><b style="width:'+v+'%"></b></i><small>'+s+'</small></div>';
- const e=v119Layer('v131Diary','<div class="v119Card" role="dialog" aria-label="Diario"><p class="v119Sub">'+m.done+' de 7 misiones</p><h2>Diario de Orion</h2>'+bar('Sincronía',m.sync,'El instinto de los pilotos anteriores')+bar('Memoria',m.mem,'Lo que aún recuerdas de ti')+bar('Confianza de Mara',m.mara,'Cambia con lo que haces y lo que dices')
+ const e=v119Layer('v131Diary','<div class="v119Card" role="dialog" aria-label="Diario"><p class="v119Sub">'+m.done+' de '+V119_MISSIONS.filter(x=>x.key!=='mission08'||window.ORION_M08_ENABLED!==false).length+' misiones</p><h2>Diario de Orion</h2>'+bar('Sincronía',m.sync,'El instinto de los pilotos anteriores')+bar('Memoria',m.mem,'Lo que aún recuerdas de ti')+bar('Confianza de Mara',m.mara,'Cambia con lo que haces y lo que dices')
   +'<ul>'+v131Facts().map(x=>'<li>'+v91Esc(x)+'</li>').join('')+'</ul>'+(q?'<p class="v119Up">Final conseguido: '+q.n+'</p>':'')+'<div class="v119Row"><button type="button" class="main" data-a="close">Cerrar</button><button type="button" data-a="pro">Ver el prólogo</button></div></div>','dim');
  e.onclick=ev=>{const b=ev.target.closest&&ev.target.closest('[data-a]');if(!b){if(ev.target===e)e.hidden=true;return;}e.hidden=true;if(b.dataset.a==='pro')v131Prologue();};return true;}
 /* menu y base */
@@ -28865,7 +28945,8 @@ addEventListener('pointerdown',()=>{if(tried||!coarse.matches)return;tried=true;
 </script>
 <script src="assets/v157/vox.js"></script>
 <script src="assets/v157/canyon3d.js"></script>
-<script src="assets/v158/v158.js"></script>
+<script src="assets/v158/v158.js?v=m08_1"></script>
+<script src="assets/m08/m08.js?v=m08_3"></script>
 <script src="assets/v162/sig3d.js"></script>
 <script id="v164wire">
 (function(){const el=document.getElementById('setVib');if(!el)return;el.checked=window.ORIONFX.vibOn();
